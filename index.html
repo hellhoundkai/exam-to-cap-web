@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>段考成績轉會考成績查詢系統</title>
+  <style>
+    :root {
+      --bg: #f4f6fa;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --success: #059669;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .hidden { display: none !important; }
+
+    .topbar {
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.15);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    .brand-badge {
+      background: #3b82f6;
+      color: #fff;
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .user-chip {
+      font-size: 13px;
+      color: #cbd5e1;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    .btn {
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-outline { background: #fff; color: var(--text); border-color: var(--border); }
+    .btn-outline:hover { background: #f8fafc; border-color: #cbd5e1; }
+
+    .btn-nav {
+      background: rgba(255, 255, 255, 0.1);
+      color: #f8fafc;
+      border-color: rgba(255, 255, 255, 0.18);
+      font-size: 13px;
+      padding: 6px 12px;
+    }
+    .btn-nav:hover { background: rgba(255, 255, 255, 0.18); }
+
+    .container {
+      max-width: 1380px;
+      margin: 24px auto;
+      padding: 0 18px 48px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px 24px;
+      margin-bottom: 18px;
+    }
+
+    .card-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .login-wrapper {
+      max-width: 420px;
+      margin: 56px auto;
+    }
+
+    .login-header {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+    .login-header h2 { margin: 0 0 6px; font-size: 22px; }
+    .login-header p { margin: 0; color: var(--muted); font-size: 14px; }
+
+    .form-group { margin-bottom: 16px; }
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #334155;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 15px;
+      font-family: inherit;
+      background: #fff;
+    }
+    .form-control:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 14px;
+    }
+    .filter-item {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 180px;
+    }
+    .filter-item label { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .filter-item select,
+    .filter-item input {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      background: #fff;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+    .stat-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .stat-value { font-size: 24px; font-weight: 800; margin-top: 4px; color: var(--text); }
+    .stat-value.accent-a { color: #059669; }
+    .stat-value.accent-blue { color: #2563eb; }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      background: #fff;
+    }
+
+    thead th {
+      background: #f8fafc;
+      color: #334155;
+      font-weight: 700;
+      padding: 11px 10px;
+      border-bottom: 2px solid var(--border);
+      text-align: center;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    thead th.sortable { cursor: pointer; }
+    thead th.sortable:hover { background: #eff6ff; color: var(--primary); }
+
+    tbody td {
+      padding: 9px 10px;
+      border-bottom: 1px solid #f1f5f9;
+      text-align: center;
+      white-space: nowrap;
+    }
+    tbody tr:hover { background: #f8fafc; }
+
+    .cell-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .cell-score { font-weight: 700; font-size: 14px; }
+    .cell-rank { font-size: 11px; color: var(--muted); }
+
+    .lv-badge {
+      display: inline-block;
+      min-width: 38px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .lv-App { background: #d1fae5; color: #065f46; }
+    .lv-Ap  { background: #dcfce7; color: #166534; }
+    .lv-A   { background: #ccfbf1; color: #115e59; }
+    .lv-Bpp { background: #dbeafe; color: #1e40af; }
+    .lv-Bp  { background: #e0f2fe; color: #075985; }
+    .lv-B   { background: #f1f5f9; color: #475569; }
+    .lv-C   { background: #ffe4e6; color: #be123c; }
+    .lv-none { background: #f8fafc; color: #94a3b8; }
+
+    .combo-pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 13px;
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+    .combo-5a { background: #d1fae5; color: #065f46; }
+    .combo-4a { background: #dbeafe; color: #1e40af; }
+
+    .alert {
+      padding: 11px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      margin-bottom: 14px;
+    }
+    .alert-error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+
+    .loading-overlay {
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .spinner {
+      width: 28px;
+      height: 28px;
+      border: 3px solid #e2e8f0;
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+      margin: 0 auto 10px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .pct-ref-toggle {
+      font-size: 13px;
+      color: var(--primary);
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 0;
+      font-weight: 600;
+      font-family: inherit;
+    }
+
+    .admin-footer-link {
+      display: block;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .admin-footer-link a {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .admin-footer-link a:hover { text-decoration: underline; }
+
+    @media print {
+      .topbar, .no-print { display: none !important; }
+      body { background: #fff; }
+      .container { margin: 0; padding: 0; max-width: none; }
+      .card { box-shadow: none; border: none; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <span>段考成績轉會考成績系統</span>
+      <span id="roleBadge" class="brand-badge hidden"></span>
+    </div>
+    <div id="navActions" class="nav-actions hidden">
+      <span id="userChip" class="user-chip"></span>
+      <button id="btnLogout" class="btn btn-nav" onclick="handleLogout()">登出</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Login View -->
+    <section id="loginView" class="login-wrapper">
+      <div class="card">
+        <div class="login-header">
+          <h2>導師登入</h2>
+          <p>請輸入教師登入帳號（前三位數字）與密碼</p>
+        </div>
+        <div id="loginAlert" class="alert alert-error hidden"></div>
+        <form onsubmit="handleTeacherLogin(event)">
+          <div class="form-group">
+            <label for="inputAccount">登入帳號（前三位數字）</label>
+            <input id="inputAccount" class="form-control" type="text" placeholder="例如：033" autocomplete="username" required>
+          </div>
+          <div class="form-group">
+            <label for="inputPassword">密碼</label>
+            <input id="inputPassword" class="form-control" type="password" placeholder="請輸入密碼" autocomplete="current-password" required>
+          </div>
+          <button id="btnLoginSubmit" class="btn btn-primary" style="width:100%; justify-content:center;" type="submit">
+            登入查詢班級成績
+          </button>
+        </form>
+        <div class="admin-footer-link">
+          管理者請點此前往 <a id="adminConsoleLink" href="#" target="_blank" rel="noopener">Google 免登入管理介面 →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Teacher Report View -->
+    <section id="reportView" class="hidden">
+      <div class="card no-print">
+        <div class="filter-bar">
+          <div class="filter-item" style="min-width:220px;">
+            <label for="selectExam">段考次別</label>
+            <select id="selectExam" onchange="loadReport()"></select>
+          </div>
+          <div class="filter-item">
+            <label for="inputSearch">快速搜尋（座號／姓名）</label>
+            <input id="inputSearch" type="text" placeholder="輸入姓名或座號…" oninput="renderStudentsTable()">
+          </div>
+          <div style="margin-left:auto; display:flex; gap:8px;">
+            <button class="btn btn-outline" onclick="window.print()">列印報表</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="reportAlert" class="alert alert-error hidden"></div>
+
+      <div id="summaryGrid" class="summary-grid hidden">
+        <div class="stat-card">
+          <div class="stat-label">顯示人數</div>
+          <div id="statCount" class="stat-value">-</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">5A 人數</div>
+          <div id="stat5A" class="stat-value accent-a">-</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">4A1B 人數</div>
+          <div id="stat4A1B" class="stat-value accent-blue">-</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">3A2B 人數</div>
+          <div id="stat3A2B" class="stat-value">-</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">平均會考積分（滿分30）</div>
+          <div id="statAvgCredit" class="stat-value">-</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">平均會考積點（滿分35）</div>
+          <div id="statAvgPoint" class="stat-value">-</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span id="reportTitle">班級段考轉會考成績表</span>
+          <button class="pct-ref-toggle no-print" onclick="togglePctRef()">檢視本次參照百分比門檻 ▾</button>
+        </div>
+
+        <div id="pctRefBox" class="hidden" style="margin-bottom:14px;">
+          <div class="table-wrap">
+            <table id="pctRefTable"></table>
+          </div>
+          <div style="font-size:12px; color:var(--muted); margin-top:6px;">
+            ＊換算方式：以各科「全校排名 ÷ 該科全校有效考試人數」換算百分位，再依上表累積百分比對照 A++～C；積分 A=6、B=4、C=2；積點 A++=7、A+=6、A=5、B++=4、B+=3、B=2、C=1。
+          </div>
+        </div>
+
+        <div id="reportLoading" class="loading-overlay hidden">
+          <div class="spinner"></div>
+          <div>正在讀取段考成績並換算會考等第…</div>
+        </div>
+
+        <div id="reportTableWrap" class="table-wrap hidden">
+          <table>
+            <thead>
+              <tr>
+                <th class="sortable" onclick="sortBy('seatNo')">座號</th>
+                <th>姓名</th>
+                <th class="sortable" onclick="sortBy('chinese')">國文<br><span style="font-weight:400;font-size:11px;">成績 / 校排 / 等第</span></th>
+                <th class="sortable" onclick="sortBy('english')">英語<br><span style="font-weight:400;font-size:11px;">成績 / 校排 / 等第</span></th>
+                <th class="sortable" onclick="sortBy('math')">數學<br><span style="font-weight:400;font-size:11px;">成績 / 校排 / 等第</span></th>
+                <th class="sortable" onclick="sortBy('social')">社會<br><span style="font-weight:400;font-size:11px;">成績 / 校排 / 等第</span></th>
+                <th id="thScience" class="sortable" onclick="sortBy('science')">自然<br><span style="font-weight:400;font-size:11px;">成績 / 校排 / 等第</span></th>
+                <th>會考組合<br><span style="font-weight:400;font-size:11px;">(0不呈現)</span></th>
+                <th class="sortable" onclick="sortBy('totalCredit')">總積分</th>
+                <th class="sortable" onclick="sortBy('totalPoint')">總積點</th>
+              </tr>
+            </thead>
+            <tbody id="studentsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const DEPLOYMENT_ID = 'AKfycbz0xUpbfx7AobZSTiCoKEx7JwwltZa1oCq6NfB1he7CfxMhw6DYd1FxcqMnixCmyQtbJw';
+    const API_URL = 'https://script.google.com/macros/s/' + DEPLOYMENT_ID + '/exec';
+    const ADMIN_URL = 'https://script.google.com/a/macros/fsjh.kh.edu.tw/s/' + DEPLOYMENT_ID + '/exec';
+
+    const LEVELS = ['A++', 'A+', 'A', 'B++', 'B+', 'B', 'C'];
+    const SUBJECTS = [
+      { key: 'chinese', label: '國文' },
+      { key: 'english', label: '英語' },
+      { key: 'math',    label: '數學' },
+      { key: 'social',  label: '社會' },
+      { key: 'science', label: '自然／生物' }
+    ];
+
+    const state = {
+      token: '',
+      teacher: null,
+      percentages: {},
+      currentReport: null,
+      sortKey: 'seatNo',
+      sortAsc: true
+    };
+
+    document.getElementById('adminConsoleLink').href = ADMIN_URL;
+
+    async function callApi(action, payload) {
+      const resp = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: action, payload: payload || {} }),
+        redirect: 'follow'
+      });
+      if (!resp.ok) {
+        throw new Error('伺服器連線異常（HTTP ' + resp.status + '）');
+      }
+      const text = await resp.text();
+      try {
+        return JSON.parse(text);
+      } catch (e) {
+        throw new Error('系統回傳格式異常，請確認 Apps Script 部署權限已設為「所有人」。');
+      }
+    }
+
+    async function handleTeacherLogin(e) {
+      e.preventDefault();
+      const acc = document.getElementById('inputAccount').value.trim();
+      const pwd = document.getElementById('inputPassword').value.trim();
+      const alertBox = document.getElementById('loginAlert');
+      const btn = document.getElementById('btnLoginSubmit');
+
+      alertBox.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = '驗證中…';
+
+      try {
+        const res = await callApi('loginTeacher', { accountPrefix: acc, password: pwd });
+        btn.disabled = false;
+        btn.textContent = '登入查詢班級成績';
+        if (!res.ok) {
+          alertBox.textContent = res.message || '登入失敗';
+          alertBox.classList.remove('hidden');
+          return;
+        }
+
+        state.token = res.token;
+        state.teacher = res.teacher;
+        state.percentages = res.percentages || {};
+
+        document.getElementById('loginView').classList.add('hidden');
+        document.getElementById('reportView').classList.remove('hidden');
+        document.getElementById('roleBadge').textContent = res.teacher.classCode + ' 班導師';
+        document.getElementById('roleBadge').classList.remove('hidden');
+        document.getElementById('userChip').textContent = (res.teacher.name || '') + ' 老師';
+        document.getElementById('navActions').classList.remove('hidden');
+
+        populateExamSelect(res.examOptions || res.examSheets || []);
+        loadReport();
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = '登入查詢班級成績';
+        alertBox.textContent = err.message || String(err);
+        alertBox.classList.remove('hidden');
+      }
+    }
+
+    function handleLogout() {
+      state.token = '';
+      state.teacher = null;
+      state.currentReport = null;
+      document.getElementById('reportView').classList.add('hidden');
+      document.getElementById('navActions').classList.add('hidden');
+      document.getElementById('roleBadge').classList.add('hidden');
+      document.getElementById('inputPassword').value = '';
+      document.getElementById('loginView').classList.remove('hidden');
+    }
+
+    function populateExamSelect(items) {
+      const sel = document.getElementById('selectExam');
+      sel.innerHTML = '';
+      if (!items || items.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = '（尚無段考工作表）';
+        sel.appendChild(opt);
+        return;
+      }
+      items.forEach(function(item) {
+        const opt = document.createElement('option');
+        if (typeof item === 'string') {
+          opt.value = item;
+          opt.textContent = item;
+        } else {
+          opt.value = item.value;
+          opt.textContent = item.label;
+        }
+        sel.appendChild(opt);
+      });
+    }
+
+    async function loadReport() {
+      const sheetName = document.getElementById('selectExam').value;
+      document.getElementById('reportAlert').classList.add('hidden');
+      setReportLoading(true);
+
+      try {
+        const res = await callApi('getClassExamReport', {
+          token: state.token,
+          sheetName: sheetName,
+          grade: state.teacher ? state.teacher.grade : '',
+          classCode: state.teacher ? state.teacher.classCode : ''
+        });
+        setReportLoading(false);
+        if (!res.ok) {
+          showReportError(res.message || '讀取資料失敗');
+          return;
+        }
+        state.currentReport = res;
+        state.percentages = res.percentages || state.percentages;
+        renderReport(res);
+      } catch (err) {
+        setReportLoading(false);
+        showReportError(err.message || String(err));
+      }
+    }
+
+    function setReportLoading(isLoading) {
+      document.getElementById('reportLoading').classList.toggle('hidden', !isLoading);
+      document.getElementById('reportTableWrap').classList.toggle('hidden', isLoading);
+    }
+
+    function showReportError(msg) {
+      const box = document.getElementById('reportAlert');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      document.getElementById('summaryGrid').classList.add('hidden');
+      document.getElementById('reportTableWrap').classList.add('hidden');
+    }
+
+    function renderReport(res) {
+      document.getElementById('reportTitle').textContent =
+        res.gradeLabel + '｜' + (res.sheetLabel || res.sheetName) + '｜' + res.classCode + ' 班 會考換算表';
+
+      document.getElementById('thScience').innerHTML =
+        escapeHtml(res.scienceLabel || '自然') + '<br><span style="font-weight:400;font-size:11px;">成績 / 校排 / 等第</span>';
+
+      document.getElementById('statCount').textContent = res.summary.studentCount;
+      document.getElementById('stat5A').textContent = res.summary.count5A;
+      document.getElementById('stat4A1B').textContent = res.summary.count4A1B;
+      document.getElementById('stat3A2B').textContent = res.summary.count3A2B;
+      document.getElementById('statAvgCredit').textContent = res.summary.avgCredit;
+      document.getElementById('statAvgPoint').textContent = res.summary.avgPoint;
+      document.getElementById('summaryGrid').classList.remove('hidden');
+
+      renderPctReferenceTable(res.percentages, res.scienceLabel, res.subjectTotals);
+      renderStudentsTable();
+      document.getElementById('reportTableWrap').classList.remove('hidden');
+    }
+
+    function renderStudentsTable() {
+      const res = state.currentReport;
+      if (!res) return;
+
+      const keyword = document.getElementById('inputSearch').value.trim().toLowerCase();
+      let rows = res.students.slice();
+      if (keyword) {
+        rows = rows.filter(function(s) {
+          return String(s.name).toLowerCase().includes(keyword) ||
+                 String(s.seatNo).toLowerCase().includes(keyword);
+        });
+      }
+
+      rows.sort(function(a, b) {
+        const dir = state.sortAsc ? 1 : -1;
+        const k = state.sortKey;
+        if (k === 'seatNo') {
+          return String(a.seatNo).localeCompare(String(b.seatNo), 'zh-Hant', { numeric: true }) * dir;
+        }
+        if (k === 'totalCredit' || k === 'totalPoint') {
+          if (a[k] !== b[k]) return (a[k] - b[k]) * dir;
+          return (a.totalPoint - b.totalPoint) * dir;
+        }
+        const sa = Number(a.subjects[k].score);
+        const sb = Number(b.subjects[k].score);
+        const va = isNaN(sa) ? -1 : sa;
+        const vb = isNaN(sb) ? -1 : sb;
+        return (va - vb) * dir;
+      });
+
+      const tbody = document.getElementById('studentsTbody');
+      tbody.innerHTML = '';
+
+      if (rows.length === 0) {
+        const sample = (res.sampleClasses && res.sampleClasses.length > 0)
+          ? ('（此工作表班級格式範例：' + escapeHtml(res.sampleClasses.join('、')) + '；目前查詢班級：' + escapeHtml(res.classCode || '空白') + '）')
+          : '';
+        tbody.innerHTML = '<tr><td colspan="10" style="padding:28px; color:var(--muted);">查無符合條件的學生資料 ' + sample + '</td></tr>';
+        return;
+      }
+
+      rows.forEach(function(s) {
+        const tr = document.createElement('tr');
+        const comboClass = s.countA === 5 ? 'combo-pill combo-5a' : (s.countA === 4 ? 'combo-pill combo-4a' : 'combo-pill');
+
+        tr.innerHTML =
+          '<td>' + escapeHtml(s.seatNo) + '</td>' +
+          '<td style="font-weight:700;">' + escapeHtml(s.name) + '</td>' +
+          renderSubjectCell(s.subjects.chinese) +
+          renderSubjectCell(s.subjects.english) +
+          renderSubjectCell(s.subjects.math) +
+          renderSubjectCell(s.subjects.social) +
+          renderSubjectCell(s.subjects.science) +
+          '<td><span class="' + comboClass + '">' + escapeHtml(s.combo) + '</span></td>' +
+          '<td style="font-weight:800; color:#1e40af;">' + (s.validSubjects > 0 ? s.totalCredit : '-') + '</td>' +
+          '<td style="font-weight:800; color:#0f172a;">' + (s.validSubjects > 0 ? s.totalPoint : '-') + '</td>';
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderSubjectCell(subj) {
+      const badgeClass = getLevelBadgeClass(subj.level);
+      const rankText = subj.rank !== null ? ('校排 ' + subj.rank) : '缺考/無排名';
+      return '<td><div class="cell-stack">' +
+        '<span class="cell-score">' + escapeHtml(String(subj.score)) + '</span>' +
+        '<span class="cell-rank">' + escapeHtml(rankText) + '</span>' +
+        '<span class="lv-badge ' + badgeClass + '">' + escapeHtml(subj.level) + '</span>' +
+        '</div></td>';
+    }
+
+    function getLevelBadgeClass(lv) {
+      const map = {
+        'A++': 'lv-App', 'A+': 'lv-Ap', 'A': 'lv-A',
+        'B++': 'lv-Bpp', 'B+': 'lv-Bp', 'B': 'lv-B', 'C': 'lv-C'
+      };
+      return map[lv] || 'lv-none';
+    }
+
+    function sortBy(key) {
+      if (state.sortKey === key) {
+        state.sortAsc = !state.sortAsc;
+      } else {
+        state.sortKey = key;
+        state.sortAsc = (key === 'seatNo');
+      }
+      renderStudentsTable();
+    }
+
+    function togglePctRef() {
+      document.getElementById('pctRefBox').classList.toggle('hidden');
+    }
+
+    function renderPctReferenceTable(percentages, scienceLabel, totals) {
+      const tbl = document.getElementById('pctRefTable');
+      let html = '<thead><tr><th>科目（全校有效人數）</th>';
+      LEVELS.forEach(function(lv) { html += '<th>' + lv + '</th>'; });
+      html += '</tr></thead><tbody>';
+
+      SUBJECTS.forEach(function(s) {
+        const label = s.key === 'science' ? (scienceLabel || '自然') : s.label;
+        const n = totals && totals[s.key] ? totals[s.key] : 0;
+        html += '<tr><td style="font-weight:700;">' + escapeHtml(label) + '（' + n + '人）</td>';
+        LEVELS.forEach(function(lv) {
+          const val = percentages[s.key] ? percentages[s.key][lv] : 0;
+          html += '<td>' + Number(val).toFixed(2) + '%</td>';
+        });
+        html += '</tr>';
+      });
+      html += '</tbody>';
+      tbl.innerHTML = html;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+  </script>
+</body>
+</html>
