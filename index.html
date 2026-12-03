@@ -337,11 +337,115 @@
     }
     .admin-footer-link a:hover { text-decoration: underline; }
 
+    #printArea { display: none; }
+
+    @page {
+      size: A4 portrait;
+      margin: 9mm 10mm;
+    }
+
     @media print {
-      .topbar, .no-print { display: none !important; }
-      body { background: #fff; }
-      .container { margin: 0; padding: 0; max-width: none; }
-      .card { box-shadow: none; border: none; padding: 0; }
+      body {
+        background: #fff !important;
+        color: #000 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      body > *:not(#printArea) { display: none !important; }
+      #printArea { display: block !important; }
+
+      .a4-page {
+        page-break-after: always;
+        font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+        color: #000;
+      }
+      .a4-page:last-child { page-break-after: auto; }
+
+      .a4-header {
+        text-align: center;
+        border-bottom: 2px solid #0f172a;
+        padding-bottom: 6px;
+        margin-bottom: 8px;
+      }
+      .a4-title {
+        font-size: 16pt;
+        font-weight: 800;
+        letter-spacing: 1px;
+        margin: 0 0 4px;
+      }
+      .a4-meta {
+        display: flex;
+        justify-content: space-between;
+        font-size: 9.5pt;
+        color: #334155;
+      }
+      .a4-summary {
+        display: flex;
+        justify-content: space-between;
+        background: #f1f5f9;
+        border: 1px solid #94a3b8;
+        border-radius: 4px;
+        padding: 5px 10px;
+        font-size: 9pt;
+        margin-bottom: 8px;
+      }
+      .a4-summary strong { font-weight: 800; color: #0f172a; }
+
+      .a4-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 9pt;
+        margin-bottom: 8px;
+      }
+      .a4-table th, .a4-table td {
+        border: 1px solid #475569;
+        padding: 3.5px 4px;
+        text-align: center;
+        line-height: 1.25;
+      }
+      .a4-table thead th {
+        background: #e2e8f0;
+        font-weight: 700;
+        color: #0f172a;
+      }
+      .a4-table tbody tr:nth-child(even) { background: #f8fafc; }
+      .a4-lv {
+        display: inline-block;
+        font-weight: 700;
+        font-size: 8.5pt;
+        padding: 0 3px;
+        border-radius: 3px;
+        margin-left: 3px;
+      }
+      .a4-lv-a { background: #dcfce7; color: #065f46; border: 0.5px solid #86efac; }
+      .a4-lv-b { background: #f1f5f9; color: #1e3a8a; }
+      .a4-lv-c { background: #ffe4e6; color: #9f1239; }
+
+      .a4-ref-title {
+        font-size: 8pt;
+        font-weight: 700;
+        margin: 4px 0 3px;
+        color: #334155;
+      }
+      .a4-ref-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 7.5pt;
+        margin-bottom: 6px;
+      }
+      .a4-ref-table th, .a4-ref-table td {
+        border: 1px solid #94a3b8;
+        padding: 2px 4px;
+        text-align: center;
+      }
+      .a4-ref-table th { background: #f1f5f9; }
+      .a4-footer {
+        display: flex;
+        justify-content: space-between;
+        font-size: 8pt;
+        color: #475569;
+        margin-top: 6px;
+      }
     }
   </style>
 </head>
@@ -399,7 +503,7 @@
             <input id="inputSearch" type="text" placeholder="輸入姓名或座號…" oninput="renderStudentsTable()">
           </div>
           <div style="margin-left:auto; display:flex; gap:8px;">
-            <button class="btn btn-outline" onclick="window.print()">列印報表</button>
+            <button class="btn btn-primary" onclick="handlePrintA4Report()">列印 A4 報表</button>
           </div>
         </div>
       </div>
@@ -459,11 +563,11 @@
               <tr>
                 <th class="sortable" onclick="sortBy('seatNo')">座號</th>
                 <th>姓名</th>
-                <th class="sortable" onclick="sortBy('chinese')">國文<br><span style="font-weight:400;font-size:11px;">成績 / 校排 / 等第</span></th>
-                <th class="sortable" onclick="sortBy('english')">英語<br><span style="font-weight:400;font-size:11px;">成績 / 校排 / 等第</span></th>
-                <th class="sortable" onclick="sortBy('math')">數學<br><span style="font-weight:400;font-size:11px;">成績 / 校排 / 等第</span></th>
-                <th class="sortable" onclick="sortBy('social')">社會<br><span style="font-weight:400;font-size:11px;">成績 / 校排 / 等第</span></th>
-                <th id="thScience" class="sortable" onclick="sortBy('science')">自然<br><span style="font-weight:400;font-size:11px;">成績 / 校排 / 等第</span></th>
+                <th class="sortable" onclick="sortBy('chinese')">國文<br><span style="font-weight:400;font-size:11px;">成績 / 等第</span></th>
+                <th class="sortable" onclick="sortBy('english')">英語<br><span style="font-weight:400;font-size:11px;">成績 / 等第</span></th>
+                <th class="sortable" onclick="sortBy('math')">數學<br><span style="font-weight:400;font-size:11px;">成績 / 等第</span></th>
+                <th class="sortable" onclick="sortBy('social')">社會<br><span style="font-weight:400;font-size:11px;">成績 / 等第</span></th>
+                <th id="thScience" class="sortable" onclick="sortBy('science')">自然<br><span style="font-weight:400;font-size:11px;">成績 / 等第</span></th>
                 <th>會考組合<br><span style="font-weight:400;font-size:11px;">(0不呈現)</span></th>
                 <th class="sortable" onclick="sortBy('totalCredit')">總積分</th>
                 <th class="sortable" onclick="sortBy('totalPoint')">總積點</th>
@@ -475,6 +579,8 @@
       </div>
     </section>
   </main>
+
+  <div id="printArea"></div>
 
   <script>
     const DEPLOYMENT_ID = 'AKfycbz0xUpbfx7AobZSTiCoKEx7JwwltZa1oCq6NfB1he7CfxMhw6DYd1FxcqMnixCmyQtbJw';
@@ -639,7 +745,7 @@
         res.gradeLabel + '｜' + (res.sheetLabel || res.sheetName) + '｜' + res.classCode + ' 班 會考換算表';
 
       document.getElementById('thScience').innerHTML =
-        escapeHtml(res.scienceLabel || '自然') + '<br><span style="font-weight:400;font-size:11px;">成績 / 校排 / 等第</span>';
+        escapeHtml(res.scienceLabel || '自然') + '<br><span style="font-weight:400;font-size:11px;">成績 / 等第</span>';
 
       document.getElementById('statCount').textContent = res.summary.studentCount;
       document.getElementById('stat5A').textContent = res.summary.count5A;
@@ -717,12 +823,111 @@
 
     function renderSubjectCell(subj) {
       const badgeClass = getLevelBadgeClass(subj.level);
-      const rankText = subj.rank !== null ? ('校排 ' + subj.rank) : '缺考/無排名';
       return '<td><div class="cell-stack">' +
         '<span class="cell-score">' + escapeHtml(String(subj.score)) + '</span>' +
-        '<span class="cell-rank">' + escapeHtml(rankText) + '</span>' +
         '<span class="lv-badge ' + badgeClass + '">' + escapeHtml(subj.level) + '</span>' +
         '</div></td>';
+    }
+
+    function handlePrintA4Report() {
+      const res = state.currentReport;
+      if (!res || !res.students || res.students.length === 0) {
+        alert('目前沒有可列印的學生資料。');
+        return;
+      }
+
+      const list = res.students.slice().sort(function(a, b) {
+        return String(a.seatNo).localeCompare(String(b.seatNo), 'zh-Hant', { numeric: true });
+      });
+
+      const now = new Date();
+      const dateStr = now.getFullYear() + '/' +
+        String(now.getMonth() + 1).padStart(2, '0') + '/' +
+        String(now.getDate()).padStart(2, '0');
+      const sciLabel = res.scienceLabel || '自然';
+
+      let refHtml = '<div class="a4-ref-title">本次換算參照之各科會考百分比門檻（依全校各科有效人數換算）</div>' +
+        '<table class="a4-ref-table"><thead><tr><th>科目</th>';
+      LEVELS.forEach(function(lv) { refHtml += '<th>' + lv + '</th>'; });
+      refHtml += '</tr></thead><tbody>';
+      SUBJECTS.forEach(function(subj) {
+        const lbl = subj.key === 'science' ? sciLabel : subj.label;
+        refHtml += '<tr><td style="font-weight:700;">' + escapeHtml(lbl) + '</td>';
+        LEVELS.forEach(function(lv) {
+          const val = res.percentages && res.percentages[subj.key] ? res.percentages[subj.key][lv] : 0;
+          refHtml += '<td>' + Number(val).toFixed(2) + '%</td>';
+        });
+        refHtml += '</tr>';
+      });
+      refHtml += '</tbody></table>';
+
+      let rowsHtml = '';
+      list.forEach(function(s) {
+        rowsHtml += '<tr>' +
+          '<td>' + escapeHtml(s.seatNo) + '</td>' +
+          '<td style="font-weight:700;">' + escapeHtml(s.name) + '</td>' +
+          renderPrintSubjCell(s.subjects.chinese) +
+          renderPrintSubjCell(s.subjects.english) +
+          renderPrintSubjCell(s.subjects.math) +
+          renderPrintSubjCell(s.subjects.social) +
+          renderPrintSubjCell(s.subjects.science) +
+          '<td style="font-weight:800;">' + escapeHtml(s.combo) + '</td>' +
+          '<td style="font-weight:700;">' + (s.validSubjects > 0 ? s.totalCredit : '-') + '</td>' +
+          '<td style="font-weight:700;">' + (s.validSubjects > 0 ? s.totalPoint : '-') + '</td>' +
+          '</tr>';
+      });
+
+      const pageHtml = '<div class="a4-page">' +
+        '<div class="a4-header">' +
+          '<div class="a4-title">福山國中 段考成績轉會考等第班級報表</div>' +
+          '<div class="a4-meta">' +
+            '<span>' + escapeHtml(res.gradeLabel) + ' ｜ ' + escapeHtml(res.sheetLabel || res.sheetName) + ' ｜ <strong>' + escapeHtml(res.classCode) + ' 班</strong></span>' +
+            '<span>列印日期：' + dateStr + '</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="a4-summary">' +
+          '<span>人數：<strong>' + res.summary.studentCount + '</strong> 人</span>' +
+          '<span>5A：<strong>' + res.summary.count5A + '</strong> 人</span>' +
+          '<span>4A1B：<strong>' + res.summary.count4A1B + '</strong> 人</span>' +
+          '<span>3A2B：<strong>' + res.summary.count3A2B + '</strong> 人</span>' +
+          '<span>平均積分：<strong>' + res.summary.avgCredit + '</strong> / 30</span>' +
+          '<span>平均積點：<strong>' + res.summary.avgPoint + '</strong> / 35</span>' +
+        '</div>' +
+        '<table class="a4-table">' +
+          '<thead><tr>' +
+            '<th style="width:6%;">座號</th>' +
+            '<th style="width:11%;">姓名</th>' +
+            '<th style="width:12%;">國文</th>' +
+            '<th style="width:12%;">英語</th>' +
+            '<th style="width:12%;">數學</th>' +
+            '<th style="width:12%;">社會</th>' +
+            '<th style="width:12%;">' + escapeHtml(sciLabel) + '</th>' +
+            '<th style="width:9%;">會考組合</th>' +
+            '<th style="width:7%;">積分</th>' +
+            '<th style="width:7%;">積點</th>' +
+          '</tr></thead>' +
+          '<tbody>' + rowsHtml + '</tbody>' +
+        '</table>' +
+        refHtml +
+        '<div class="a4-footer">' +
+          '<span>＊計分標準：精熟 A=6分、基礎 B=4分、待加強 C=2分；積點 A++=7、A+=6、A=5、B++=4、B+=3、B=2、C=1。</span>' +
+          '<span>導師簽章：＿＿＿＿＿＿＿＿</span>' +
+        '</div>' +
+      '</div>';
+
+      document.getElementById('printArea').innerHTML = pageHtml;
+      window.print();
+    }
+
+    function renderPrintSubjCell(subj) {
+      const lv = subj.level || '-';
+      let cls = '';
+      if (lv.startsWith('A')) cls = 'a4-lv a4-lv-a';
+      else if (lv.startsWith('B')) cls = 'a4-lv a4-lv-b';
+      else if (lv === 'C') cls = 'a4-lv a4-lv-c';
+      return '<td>' + escapeHtml(String(subj.score)) +
+        (lv !== '-' ? '<span class="' + cls + '">' + escapeHtml(lv) + '</span>' : '') +
+        '</td>';
     }
 
     function getLevelBadgeClass(lv) {
