@@ -420,6 +420,13 @@
       .a4-lv-a { background: #dcfce7; color: #065f46; border: 0.5px solid #86efac; }
       .a4-lv-b { background: #f1f5f9; color: #1e3a8a; }
       .a4-lv-c { background: #ffe4e6; color: #9f1239; }
+      .a4-rk {
+        display: block;
+        font-size: 7pt;
+        color: #64748b;
+        line-height: 1.1;
+        margin-top: 1px;
+      }
 
       .a4-ref-title {
         font-size: 8pt;
@@ -564,14 +571,15 @@
                 <th id="thClass" class="sortable hidden" onclick="sortBy('classCode')">原班</th>
                 <th class="sortable" onclick="sortBy('seatNo')">座號</th>
                 <th>姓名</th>
-                <th class="sortable" onclick="sortBy('chinese')">國文<br><span style="font-weight:400;font-size:11px;">成績 / 等第</span></th>
-                <th class="sortable" onclick="sortBy('english')">英語<br><span style="font-weight:400;font-size:11px;">成績 / 等第</span></th>
-                <th class="sortable" onclick="sortBy('math')">數學<br><span style="font-weight:400;font-size:11px;">成績 / 等第</span></th>
-                <th class="sortable" onclick="sortBy('social')">社會<br><span style="font-weight:400;font-size:11px;">成績 / 等第</span></th>
-                <th id="thScience" class="sortable" onclick="sortBy('science')">自然<br><span style="font-weight:400;font-size:11px;">成績 / 等第</span></th>
+                <th class="sortable" onclick="sortBy('chinese')">國文<br><span style="font-weight:400;font-size:11px;">成績 / 校排 / 等第</span></th>
+                <th class="sortable" onclick="sortBy('english')">英語<br><span style="font-weight:400;font-size:11px;">成績 / 校排 / 等第</span></th>
+                <th class="sortable" onclick="sortBy('math')">數學<br><span style="font-weight:400;font-size:11px;">成績 / 校排 / 等第</span></th>
+                <th class="sortable" onclick="sortBy('social')">社會<br><span style="font-weight:400;font-size:11px;">成績 / 校排 / 等第</span></th>
+                <th id="thScience" class="sortable" onclick="sortBy('science')">自然<br><span style="font-weight:400;font-size:11px;">成績 / 校排 / 等第</span></th>
                 <th>會考組合<br><span style="font-weight:400;font-size:11px;">(0不呈現)</span></th>
                 <th class="sortable" onclick="sortBy('totalCredit')">總積分</th>
                 <th class="sortable" onclick="sortBy('totalPoint')">總積點</th>
+                <th class="sortable" onclick="sortBy('totalRank')">總分校排</th>
               </tr>
             </thead>
             <tbody id="studentsTbody"></tbody>
@@ -753,7 +761,7 @@
 
       document.getElementById('thClass').classList.toggle('hidden', !res.isCategory);
       document.getElementById('thScience').innerHTML =
-        escapeHtml(res.scienceLabel || '自然') + '<br><span style="font-weight:400;font-size:11px;">成績 / 等第</span>';
+        escapeHtml(res.scienceLabel || '自然') + '<br><span style="font-weight:400;font-size:11px;">成績 / 校排 / 等第</span>';
 
       document.getElementById('statCount').textContent = res.summary.studentCount;
       document.getElementById('stat5A').textContent = res.summary.count5A;
@@ -795,6 +803,11 @@
           if (a[k] !== b[k]) return (a[k] - b[k]) * dir;
           return (a.totalPoint - b.totalPoint) * dir;
         }
+        if (k === 'totalRank') {
+          const ra = (a.totalRank !== null && a.totalRank !== undefined) ? a.totalRank : 999999;
+          const rb = (b.totalRank !== null && b.totalRank !== undefined) ? b.totalRank : 999999;
+          return (ra - rb) * dir;
+        }
         const sa = Number(a.subjects[k].score);
         const sb = Number(b.subjects[k].score);
         const va = isNaN(sa) ? -1 : sa;
@@ -829,7 +842,8 @@
           renderSubjectCell(s.subjects.science) +
           '<td><span class="' + comboClass + '">' + escapeHtml(s.combo) + '</span></td>' +
           '<td style="font-weight:800; color:#1e40af;">' + (s.validSubjects > 0 ? s.totalCredit : '-') + '</td>' +
-          '<td style="font-weight:800; color:#0f172a;">' + (s.validSubjects > 0 ? s.totalPoint : '-') + '</td>';
+          '<td style="font-weight:800; color:#0f172a;">' + (s.validSubjects > 0 ? s.totalPoint : '-') + '</td>' +
+          '<td style="font-weight:700; color:#475569;">' + (s.totalRank !== null && s.totalRank !== undefined ? s.totalRank : '-') + '</td>';
 
         tbody.appendChild(tr);
       });
@@ -837,8 +851,10 @@
 
     function renderSubjectCell(subj) {
       const badgeClass = getLevelBadgeClass(subj.level);
+      const rankText = subj.rank !== null ? ('校排 ' + subj.rank) : '缺考/無排名';
       return '<td><div class="cell-stack">' +
         '<span class="cell-score">' + escapeHtml(String(subj.score)) + '</span>' +
+        '<span class="cell-rank">' + escapeHtml(rankText) + '</span>' +
         '<span class="lv-badge ' + badgeClass + '">' + escapeHtml(subj.level) + '</span>' +
         '</div></td>';
     }
@@ -891,6 +907,7 @@
           '<td style="font-weight:800;">' + escapeHtml(s.combo) + '</td>' +
           '<td style="font-weight:700;">' + (s.validSubjects > 0 ? s.totalCredit : '-') + '</td>' +
           '<td style="font-weight:700;">' + (s.validSubjects > 0 ? s.totalPoint : '-') + '</td>' +
+          '<td style="font-weight:700;">' + (s.totalRank !== null && s.totalRank !== undefined ? s.totalRank : '-') + '</td>' +
           '</tr>';
       });
 
@@ -920,9 +937,10 @@
             '<th style="width:11.5%;">數學</th>' +
             '<th style="width:11.5%;">社會</th>' +
             '<th style="width:11.5%;">' + escapeHtml(sciLabel) + '</th>' +
-            '<th style="width:8.5%;">會考組合</th>' +
-            '<th style="width:6%;">積分</th>' +
-            '<th style="width:6%;">積點</th>' +
+            '<th style="width:8%;">會考組合</th>' +
+            '<th style="width:5.5%;">積分</th>' +
+            '<th style="width:5.5%;">積點</th>' +
+            '<th style="width:6%;">總校排</th>' +
           '</tr></thead>' +
           '<tbody>' + rowsHtml + '</tbody>' +
         '</table>' +
@@ -943,8 +961,10 @@
       if (lv.startsWith('A')) cls = 'a4-lv a4-lv-a';
       else if (lv.startsWith('B')) cls = 'a4-lv a4-lv-b';
       else if (lv === 'C') cls = 'a4-lv a4-lv-c';
+      const rkHtml = subj.rank !== null ? ('<span class="a4-rk">排' + subj.rank + '</span>') : '';
       return '<td>' + escapeHtml(String(subj.score)) +
         (lv !== '-' ? '<span class="' + cls + '">' + escapeHtml(lv) + '</span>' : '') +
+        rkHtml +
         '</td>';
     }
 
@@ -961,7 +981,7 @@
         state.sortAsc = !state.sortAsc;
       } else {
         state.sortKey = key;
-        state.sortAsc = (key === 'seatNo');
+        state.sortAsc = (key === 'seatNo' || key === 'classCode' || key === 'totalRank');
       }
       renderStudentsTable();
     }
