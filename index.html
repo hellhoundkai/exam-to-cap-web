@@ -576,7 +576,7 @@
                 <th class="sortable" onclick="sortBy('math')">數學<br><span style="font-weight:400;font-size:11px;">成績 / 校排 / 等第</span></th>
                 <th class="sortable" onclick="sortBy('social')">社會<br><span style="font-weight:400;font-size:11px;">成績 / 校排 / 等第</span></th>
                 <th id="thScience" class="sortable" onclick="sortBy('science')">自然<br><span style="font-weight:400;font-size:11px;">成績 / 校排 / 等第</span></th>
-                <th class="sortable" onclick="sortBy('totalRank')">會考組合<br><span style="font-weight:400;font-size:11px;">組合 / 總校排</span></th>
+                <th class="sortable" onclick="sortBy('totalRank')">會考組合<br><span style="font-weight:400;font-size:11px;">組合 / 加權平均・總校排</span></th>
                 <th class="sortable" onclick="sortBy('totalCredit')">總積分</th>
                 <th class="sortable" onclick="sortBy('totalPoint')">總積點</th>
               </tr>
@@ -830,6 +830,15 @@
         const tr = document.createElement('tr');
         const comboClass = s.countA === 5 ? 'combo-pill combo-5a' : (s.countA === 4 ? 'combo-pill combo-4a' : 'combo-pill');
 
+        const metaParts = [];
+        if (s.weightedAvg !== undefined && s.weightedAvg !== null && s.weightedAvg !== '-') {
+          metaParts.push('均 ' + s.weightedAvg);
+        }
+        if (s.totalRank !== null && s.totalRank !== undefined) {
+          metaParts.push('總校排 ' + s.totalRank);
+        }
+        const comboSubText = metaParts.join('・');
+
         tr.innerHTML =
           (showClassCol ? ('<td>' + escapeHtml(s.classCode) + '</td>') : '') +
           '<td>' + escapeHtml(s.seatNo) + '</td>' +
@@ -840,7 +849,7 @@
           renderSubjectCell(s.subjects.social) +
           renderSubjectCell(s.subjects.science) +
           '<td><div class="cell-stack"><span class="' + comboClass + '">' + escapeHtml(s.combo) + '</span>' +
-            (s.totalRank !== null && s.totalRank !== undefined ? '<span class="cell-rank">總校排 ' + s.totalRank + '</span>' : '') + '</div></td>' +
+            (comboSubText ? '<span class="cell-rank">' + escapeHtml(comboSubText) + '</span>' : '') + '</div></td>' +
           '<td style="font-weight:800; color:#1e40af;">' + (s.validSubjects > 0 ? s.totalCredit : '-') + '</td>' +
           '<td style="font-weight:800; color:#0f172a;">' + (s.validSubjects > 0 ? s.totalPoint : '-') + '</td>';
 
@@ -894,6 +903,9 @@
 
       let rowsHtml = '';
       list.forEach(function(s) {
+        const pParts = [];
+        if (s.weightedAvg !== undefined && s.weightedAvg !== null && s.weightedAvg !== '-') pParts.push(s.weightedAvg);
+        if (s.totalRank !== null && s.totalRank !== undefined) pParts.push('排' + s.totalRank);
         rowsHtml += '<tr>' +
           (showOrigClass ? ('<td>' + escapeHtml(s.classCode) + '</td>') : '') +
           '<td>' + escapeHtml(s.seatNo) + '</td>' +
@@ -904,7 +916,7 @@
           renderPrintSubjCell(s.subjects.social) +
           renderPrintSubjCell(s.subjects.science) +
           '<td style="font-weight:800;">' + escapeHtml(s.combo) +
-            (s.totalRank !== null && s.totalRank !== undefined ? '<span class="a4-rk">總排' + s.totalRank + '</span>' : '') + '</td>' +
+            (pParts.length > 0 ? '<span class="a4-rk">' + escapeHtml(pParts.join(' / ')) + '</span>' : '') + '</td>' +
           '<td style="font-weight:700;">' + (s.validSubjects > 0 ? s.totalCredit : '-') + '</td>' +
           '<td style="font-weight:700;">' + (s.validSubjects > 0 ? s.totalPoint : '-') + '</td>' +
           '</tr>';
