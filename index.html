@@ -561,6 +561,7 @@
           <table>
             <thead>
               <tr>
+                <th id="thClass" class="sortable hidden" onclick="sortBy('classCode')">原班</th>
                 <th class="sortable" onclick="sortBy('seatNo')">座號</th>
                 <th>姓名</th>
                 <th class="sortable" onclick="sortBy('chinese')">國文<br><span style="font-weight:400;font-size:11px;">成績 / 等第</span></th>
@@ -625,6 +626,12 @@
       }
     }
 
+    function formatClassDisplayName(code) {
+      if (!code) return '';
+      if (/[班社組]$/.test(code)) return code;
+      return code + ' 班';
+    }
+
     async function handleTeacherLogin(e) {
       e.preventDefault();
       const acc = document.getElementById('inputAccount').value.trim();
@@ -652,7 +659,7 @@
 
         document.getElementById('loginView').classList.add('hidden');
         document.getElementById('reportView').classList.remove('hidden');
-        document.getElementById('roleBadge').textContent = res.teacher.classCode + ' 班導師';
+        document.getElementById('roleBadge').textContent = formatClassDisplayName(res.teacher.classCode) + ' 導師';
         document.getElementById('roleBadge').classList.remove('hidden');
         document.getElementById('userChip').textContent = (res.teacher.name || '') + ' 老師';
         document.getElementById('navActions').classList.remove('hidden');
@@ -742,8 +749,9 @@
 
     function renderReport(res) {
       document.getElementById('reportTitle').textContent =
-        res.gradeLabel + '｜' + (res.sheetLabel || res.sheetName) + '｜' + res.classCode + ' 班 會考換算表';
+        res.gradeLabel + '｜' + (res.sheetLabel || res.sheetName) + '｜' + formatClassDisplayName(res.classCode) + ' 會考換算表';
 
+      document.getElementById('thClass').classList.toggle('hidden', !res.isCategory);
       document.getElementById('thScience').innerHTML =
         escapeHtml(res.scienceLabel || '自然') + '<br><span style="font-weight:400;font-size:11px;">成績 / 等第</span>';
 
@@ -777,7 +785,11 @@
         const dir = state.sortAsc ? 1 : -1;
         const k = state.sortKey;
         if (k === 'seatNo') {
+          if (a.classCode !== b.classCode) return a.classCode.localeCompare(b.classCode, 'zh-Hant', { numeric: true }) * dir;
           return String(a.seatNo).localeCompare(String(b.seatNo), 'zh-Hant', { numeric: true }) * dir;
+        }
+        if (k === 'classCode') {
+          return a.classCode.localeCompare(b.classCode, 'zh-Hant', { numeric: true }) * dir;
         }
         if (k === 'totalCredit' || k === 'totalPoint') {
           if (a[k] !== b[k]) return (a[k] - b[k]) * dir;
@@ -790,6 +802,7 @@
         return (va - vb) * dir;
       });
 
+      const showClassCol = !!res.isCategory;
       const tbody = document.getElementById('studentsTbody');
       tbody.innerHTML = '';
 
@@ -797,7 +810,7 @@
         const sample = (res.sampleClasses && res.sampleClasses.length > 0)
           ? ('（此工作表班級格式範例：' + escapeHtml(res.sampleClasses.join('、')) + '；目前查詢班級：' + escapeHtml(res.classCode || '空白') + '）')
           : '';
-        tbody.innerHTML = '<tr><td colspan="10" style="padding:28px; color:var(--muted);">查無符合條件的學生資料 ' + sample + '</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="11" style="padding:28px; color:var(--muted);">查無符合條件的學生資料 ' + sample + '</td></tr>';
         return;
       }
 
@@ -806,6 +819,7 @@
         const comboClass = s.countA === 5 ? 'combo-pill combo-5a' : (s.countA === 4 ? 'combo-pill combo-4a' : 'combo-pill');
 
         tr.innerHTML =
+          (showClassCol ? ('<td>' + escapeHtml(s.classCode) + '</td>') : '') +
           '<td>' + escapeHtml(s.seatNo) + '</td>' +
           '<td style="font-weight:700;">' + escapeHtml(s.name) + '</td>' +
           renderSubjectCell(s.subjects.chinese) +
@@ -837,6 +851,7 @@
       }
 
       const list = res.students.slice().sort(function(a, b) {
+        if (a.classCode !== b.classCode) return a.classCode.localeCompare(b.classCode, 'zh-Hant', { numeric: true });
         return String(a.seatNo).localeCompare(String(b.seatNo), 'zh-Hant', { numeric: true });
       });
 
@@ -845,6 +860,7 @@
         String(now.getMonth() + 1).padStart(2, '0') + '/' +
         String(now.getDate()).padStart(2, '0');
       const sciLabel = res.scienceLabel || '自然';
+      const showOrigClass = !!res.isCategory;
 
       let refHtml = '<div class="a4-ref-title">本次換算參照之各科會考百分比門檻（依全校各科有效人數換算）</div>' +
         '<table class="a4-ref-table"><thead><tr><th>科目</th>';
@@ -864,6 +880,7 @@
       let rowsHtml = '';
       list.forEach(function(s) {
         rowsHtml += '<tr>' +
+          (showOrigClass ? ('<td>' + escapeHtml(s.classCode) + '</td>') : '') +
           '<td>' + escapeHtml(s.seatNo) + '</td>' +
           '<td style="font-weight:700;">' + escapeHtml(s.name) + '</td>' +
           renderPrintSubjCell(s.subjects.chinese) +
@@ -881,7 +898,7 @@
         '<div class="a4-header">' +
           '<div class="a4-title">福山國中 段考成績轉會考等第班級報表</div>' +
           '<div class="a4-meta">' +
-            '<span>' + escapeHtml(res.gradeLabel) + ' ｜ ' + escapeHtml(res.sheetLabel || res.sheetName) + ' ｜ <strong>' + escapeHtml(res.classCode) + ' 班</strong></span>' +
+            '<span>' + escapeHtml(res.gradeLabel) + ' ｜ ' + escapeHtml(res.sheetLabel || res.sheetName) + ' ｜ <strong>' + escapeHtml(formatClassDisplayName(res.classCode)) + '</strong></span>' +
             '<span>列印日期：' + dateStr + '</span>' +
           '</div>' +
         '</div>' +
@@ -895,16 +912,17 @@
         '</div>' +
         '<table class="a4-table">' +
           '<thead><tr>' +
+            (showOrigClass ? '<th style="width:6%;">原班</th>' : '') +
             '<th style="width:6%;">座號</th>' +
-            '<th style="width:11%;">姓名</th>' +
-            '<th style="width:12%;">國文</th>' +
-            '<th style="width:12%;">英語</th>' +
-            '<th style="width:12%;">數學</th>' +
-            '<th style="width:12%;">社會</th>' +
-            '<th style="width:12%;">' + escapeHtml(sciLabel) + '</th>' +
-            '<th style="width:9%;">會考組合</th>' +
-            '<th style="width:7%;">積分</th>' +
-            '<th style="width:7%;">積點</th>' +
+            '<th style="width:10%;">姓名</th>' +
+            '<th style="width:11.5%;">國文</th>' +
+            '<th style="width:11.5%;">英語</th>' +
+            '<th style="width:11.5%;">數學</th>' +
+            '<th style="width:11.5%;">社會</th>' +
+            '<th style="width:11.5%;">' + escapeHtml(sciLabel) + '</th>' +
+            '<th style="width:8.5%;">會考組合</th>' +
+            '<th style="width:6%;">積分</th>' +
+            '<th style="width:6%;">積點</th>' +
           '</tr></thead>' +
           '<tbody>' + rowsHtml + '</tbody>' +
         '</table>' +
